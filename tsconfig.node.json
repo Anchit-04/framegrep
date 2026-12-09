@@ -1,0 +1,10 @@
+{
+  // The CLI and MCP server run in Node: Node types, no DOM. The browser app keeps tsconfig.json.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["src/cli", "src/mcp", "src/node", "src/core"],
+  "exclude": ["**/*.test.ts"]
+}

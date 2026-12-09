@@ -64,11 +64,30 @@ npm run typecheck
 npm run build
 ```
 
+## Command line and agent tool
+
+framegrep also runs from a terminal and as an MCP server, so coding agents
+(Claude Code, Codex, Cursor and others) can search footage instead of
+scrubbing through frames. Needs `ffmpeg` and `ffprobe` on PATH.
+
+```bash
+npm run framegrep -- index demo.mp4            # builds .framegrep/ next to you
+npm run framegrep -- search 'screen:"Export complete" -say:export' --json
+npm run framegrep -- cut demo 7:42 7:51 -o export.mp4
+
+claude mcp add framegrep -- node /path/to/framegrep/bin/framegrep.mjs mcp --store /path/to/footage
+```
+
+MCP tools: `list_clips`, `search`, `transcript`, `screen_text`, `states`, `cut`.
+
 ## Project layout
 
 ```
 src/
   core/      pure TypeScript: segmenting, indexes, query parser, fusion (no DOM, no models)
+  cli/       framegrep command line
+  mcp/       MCP server: the same operations as agent tools
+  node/      Node plumbing: ffmpeg, the .framegrep/ store, the shared API
   media/     folder access, audio decoding, frame sampling           (M1–M2)
   models/    device check, profiles, one wrapper per model
   worker/    background thread for all model work

@@ -91,6 +91,34 @@ export interface ScreenText {
   text: string;
 }
 
+/**
+ * A stretch of a screen recording where the screen holds still (foxeye).
+ * Produced by core/screen/stateSegmenter.ts, OCR'd once at its keyframe.
+ */
+export interface ScreenState {
+  id: string;
+  clipId: ClipId;
+  start: Seconds;
+  end: Seconds;
+  /** Last stable frame of the state: the cleanest frame for OCR and thumbnails. */
+  keyframeT: Seconds;
+  /** OCR text of the keyframe. Empty until OCR has run. */
+  text: string;
+  /** 64-bit difference hash of the keyframe as 16 hex chars, for spotting revisits. */
+  dhash?: string;
+  /** Id of an earlier state that looks the same (dHash distance <= 6 bits). */
+  revisitOf?: string;
+}
+
+/** Text that appeared or disappeared at a state change (OCR text diff between states). */
+export interface ScreenEvent {
+  clipId: ClipId;
+  t: Seconds;
+  kind: 'appeared' | 'disappeared';
+  text: string;
+  stateId: string;
+}
+
 /** Which index a match came from. */
 export type Signal = 'speech' | 'screen' | 'visual' | 'caption' | 'sound';
 
