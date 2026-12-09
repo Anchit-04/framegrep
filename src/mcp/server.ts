@@ -23,7 +23,7 @@ function seconds(v: number | string | undefined): number | undefined {
 /** Runs a tool body and turns its result, or its error, into an MCP tool reply. */
 async function reply(work: () => Promise<unknown>) {
   try {
-    return { content: [{ type: 'text' as const, text: JSON.stringify(await work(), null, 1) }] };
+    return { content: [{ type: 'text' as const, text: JSON.stringify(await work()) }] };
   } catch (err) {
     return { isError: true, content: [{ type: 'text' as const, text: err instanceof Error ? err.message : String(err) }] };
   }
@@ -64,7 +64,11 @@ export function createServer(store: Store): McpServer {
 
   server.registerTool(
     'screen_text',
-    { description: 'What was on screen between from and to: each stable screen state with its start/end and OCR text.', inputSchema: range },
+    {
+      description:
+        'Full OCR text of each screen state between from and to, with start/end. Text-heavy: keep the range to a minute or two.',
+      inputSchema: range,
+    },
     (a) => reply(() => api.screenText(store, a.clip, seconds(a.from), seconds(a.to))),
   );
 
@@ -72,11 +76,12 @@ export function createServer(store: Store): McpServer {
     'states',
     {
       description:
-        'Table of contents of a screen recording: every screen state (start, end, revisits) and every text ' +
-        'appeared/disappeared event with its exact time. A cheap way to see the structure of a video without watching it.',
-      inputSchema: { clip },
+        'Timeline of a screen recording, optionally only between from and to: every screen state (start, end, revisits; ' +
+        'times only) and the text that appeared/disappeared at each change, with exact times. Up to 150 events per call: ' +
+        'narrow with from/to. For the full text on screen in a range, use screen_text; to find a moment, use search.',
+      inputSchema: range,
     },
-    (a) => reply(() => api.states(store, a.clip)),
+    (a) => reply(() => api.states(store, a.clip, seconds(a.from), seconds(a.to))),
   );
 
   server.registerTool(

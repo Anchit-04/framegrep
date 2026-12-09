@@ -24,7 +24,7 @@ const USAGE = `framegrep: grep for video
   framegrep search "<query>" [--limit N]
   framegrep transcript <clip> [--from t] [--to t]
   framegrep screen <clip> [--from t] [--to t]
-  framegrep states <clip>
+  framegrep states <clip> [--from t] [--to t]
   framegrep cut <clip> <start> <end> [-o out.mp4]
   framegrep clips
   framegrep mcp
@@ -94,10 +94,11 @@ async function main(argv: string[]): Promise<void> {
     }
     case 'states': {
       need(1, 'a clip');
-      const data = await api.states(store, args[0]!);
+      const data = await api.states(store, args[0]!, time(o.from), time(o.to));
       return print(data, () => {
         for (const s of data.states) console.log(`${s.id}  ${api.formatTime(s.start)}-${api.formatTime(s.end)}${s.revisitOf ? `  (revisit of ${s.revisitOf})` : ''}`);
         for (const e of data.events) console.log(`${api.formatTime(e.t)}  ${e.kind === 'appeared' ? '+' : '-'} ${e.text}`);
+        if (data.note) console.log(data.note);
       });
     }
     case 'cut': {

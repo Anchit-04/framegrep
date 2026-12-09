@@ -143,10 +143,42 @@ export async function screenText(store: Store, clipRef: string, from?: Seconds, 
 }
 
 /** Every screen state and text event: the "table of contents" of a screen recording. */
-export async function states(store: Store, clipRef: string): Promise<{ states: AgentState[]; events: ScreenEvent[] }> {
+/** Most text events returned by one states() call; agents narrow with from/to to see more. */
+const MAX_EVENTS = 150;
+
+export interface Timeline {
+  /** Every screen state in the range: times only. Use screenText() for what was on screen. */
+  states: Array<{ id: string; start: Seconds; end: Seconds; revisitOf?: string; changedFraction?: number }>;
+  /** Text that appeared / disappeared in the range, oldest first, at most MAX_EVENTS. */
+  events: Array<{ t: Seconds; kind: ScreenEvent['kind']; text: string }>;
+  /** Set when events were cut off: how many there were in total. */
+  totalEvents?: number;
+  note?: string;
+}
+
+/**
+ * The structure of a screen recording as a compact timeline. Full state text is
+ * left out on purpose: on a 14-minute terminal recording it is ~150k tokens.
+ */
+export async function states(store: Store, clipRef: string, from?: Seconds, to?: Seconds): Promise<Timeline> {
   const clip = await store.clip(clipRef);
   const data = await store.screen(clip.id);
-  return { states: data.states.map(forAgent), events: data.events };
+  const events = data.events.filter((e) => (from === undefined || e.t >= from) && (to === undefined || e.t <= to));
+  const timeline: Timeline = {
+    states: inRange(data.states, from, to).map((s) => ({
+      id: s.id,
+      start: round(s.start),
+      end: round(s.end),
+      ...(s.revisitOf ? { revisitOf: s.revisitOf } : {}),
+      ...(s.changedFraction ? { changedFraction: s.changedFraction } : {}),
+    })),
+    events: events.slice(0, MAX_EVENTS).map((e) => ({ t: round(e.t), kind: e.kind, text: e.text })),
+  };
+  if (events.length > MAX_EVENTS) {
+    timeline.totalEvents = events.length;
+    timeline.note = `Showing the first ${MAX_EVENTS} of ${events.length} text events; pass from/to for a narrower range, or use search.`;
+  }
+  return timeline;
 }
 
 /** A screen state without the fingerprint (64 hex chars of noise to an agent, and tokens it pays for). */
