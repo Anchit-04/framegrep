@@ -104,9 +104,11 @@ export interface ScreenState {
   keyframeT: Seconds;
   /** OCR text of the keyframe. Empty until OCR has run. */
   text: string;
-  /** 64-bit difference hash of the keyframe as 16 hex chars, for spotting revisits. */
+  /** Fraction of tiles that differ from the previous state (above config.screen.slideChange = slide change). */
+  changedFraction?: number;
+  /** 256-bit difference hash of the keyframe as 64 hex chars, for spotting revisits. */
   dhash?: string;
-  /** Id of an earlier state that looks the same (dHash distance <= 6 bits). */
+  /** Id of an earlier, non-adjacent state that looks the same (dHash distance <= config.screen.revisitBits). */
   revisitOf?: string;
 }
 
@@ -149,11 +151,12 @@ export interface FusedHit {
  * Query fields:
  *   say:    spoken words (speech index)
  *   screen: on-screen text (OCR index)
+ *   appeared: text that appeared on screen, at the moment it appeared (foxeye events)
  *   shows:  what's visible (visual vectors, plus captions when available)
  *   sounds: non-speech audio such as music, laughter, applause (CLAP vectors)
  *   any:    no field given; the planner searches everything
  */
-export type QueryField = 'say' | 'screen' | 'shows' | 'sounds' | 'any';
+export type QueryField = 'say' | 'screen' | 'appeared' | 'shows' | 'sounds' | 'any';
 
 /** Parsed query tree, produced by core/query/parser.ts. */
 export type QueryNode =

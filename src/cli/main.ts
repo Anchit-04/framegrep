@@ -31,7 +31,7 @@ const USAGE = `framegrep: grep for video
 
 Options: --store <dir>  --json
 Times: seconds (462.5), m:ss (7:42) or h:mm:ss.
-Query: say:word  screen:word  "phrase"  a b (same moment)  a OR b  -say:x  a NEAR/10 b`;
+Query: say:word  screen:word  appeared:word  "phrase"  a b (same moment)  a OR b  -say:x  a NEAR/10 b`;
 
 async function main(argv: string[]): Promise<void> {
   const { values: o, positionals } = parseArgs({

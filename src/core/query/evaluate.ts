@@ -2,7 +2,8 @@
  * Runs a parsed query (QueryNode tree) against the indexes and returns
  * time spans. Glue between parser.ts, the indexes and fuse/timeJoin.ts:
  *
- *   term    -> the index for its field (say: speech, screen: screen text, no field: both)
+ *   term    -> the index for its field (say: speech, screen: screen text,
+ *              appeared: text at the moment it appeared, no field: speech + screen)
  *   and     -> positive children joined by time (same moment, within joinWindowSec);
  *              negative children (NOT) drop results that have a match nearby
  *   near    -> like and, with the window the user typed (NEAR/10)
@@ -19,10 +20,15 @@ import type { TextIndex } from '../index/textIndex';
 export interface SearchIndexes {
   speech: TextIndex;
   screen: TextIndex;
+  /** Text at the moment it appeared on screen (foxeye events). */
+  appeared: TextIndex;
 }
 
 export function evaluate(node: QueryNode, indexes: SearchIndexes, limit = 50): FusedHit[] {
-  return byScore(run(node, indexes, limit)).slice(0, limit);
+  // Every term fetches all its hits; only the final list is cut to `limit`. Cutting each
+  // term early would drop matches that only become good once joined with another term,
+  // and NOT would miss occurrences it should exclude. Text lookups are cheap enough.
+  return byScore(run(node, indexes, Number.POSITIVE_INFINITY)).slice(0, limit);
 }
 
 function run(node: QueryNode, ix: SearchIndexes, limit: number): FusedHit[] {
@@ -62,6 +68,8 @@ function termHits(node: Extract<QueryNode, { kind: 'term' }>, ix: SearchIndexes,
       return ix.speech.search(node.text, opts);
     case 'screen':
       return ix.screen.search(node.text, opts);
+    case 'appeared':
+      return ix.appeared.search(node.text, opts);
     case 'any':
       return [...ix.speech.search(node.text, opts), ...ix.screen.search(node.text, opts)];
     case 'shows':

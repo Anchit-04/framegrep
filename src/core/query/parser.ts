@@ -5,6 +5,7 @@
  *   "we are launching"          any field, exact phrase
  *   say:launch                  spoken words only
  *   screen:"pricing page"       on-screen text only
+ *   appeared:"Export complete"  the moment that text appeared on screen
  *   shows:"person with phone"   visual (vectors, plus captions)
  *   sounds:applause             non-speech audio (CLAP vectors)
  *   say:launch screen:pricing   both, at the same moment (implicit AND)
@@ -35,7 +36,7 @@ type Token =
 
 type Term = Extract<QueryNode, { kind: 'term' }>;
 
-const FIELDS: ReadonlySet<string> = new Set<QueryField>(['say', 'screen', 'shows', 'sounds']);
+const FIELDS: ReadonlySet<string> = new Set<QueryField>(['say', 'screen', 'appeared', 'shows', 'sounds']);
 
 export function parseQuery(input: string): QueryNode {
   const tokens = lex(input);

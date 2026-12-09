@@ -19,6 +19,41 @@ export const config = {
     hopSec: 2.5,
   },
 
+  /**
+   * foxeye screen layer: tile-diff screen states for screen recordings.
+   * Defaults from the foxeye design doc (section 16); tune on a practice video.
+   */
+  screen: {
+    /** Frames per second sampled for the tile diff. 4 fps puts state boundaries within 0.25 s. */
+    fps: 4,
+    /** Working width in pixels; height keeps the aspect ratio. */
+    workWidth: 640,
+    /** Tile size in working pixels (40 x 23 tiles at 640 x 360). */
+    tile: 16,
+    /** A pixel counts as changed when it differs by more than this (0-255). */
+    pixelDelta: 18,
+    /** A tile counts as changed when its mean difference exceeds this... */
+    tileMean: 6,
+    /** ...or when more than this fraction of its pixels changed (catches one new character). */
+    tileFraction: 0.02,
+    /** Frame-to-frame changes this small (in tiles) still count as "still": a moving cursor or caret. */
+    cursorTiles: 2,
+    /** The screen must differ from the current state by at least this many tiles to start a new state. */
+    minStateTiles: 3,
+    /** How long the screen must hold still before a state counts as settled. */
+    settleSec: 0.3,
+    /** States shorter than this are absorbed into the next one (typing, animations). */
+    minStateSec: 0.75,
+    /** More than this fraction of tiles changed = a slide/scene change rather than a local edit. */
+    slideChange: 0.7,
+    /** Two keyframes whose 256-bit dHash differ by at most this many bits look like the same screen. */
+    revisitBits: 6,
+    /** OCR lines below this confidence (0-100) are dropped. */
+    ocrMinConfidence: 50,
+    /** OCR workers run in parallel. */
+    ocrWorkers: 3,
+  },
+
   /** Speech-aware MDL segmentation (after MDLSeg, arXiv 2503.01201). */
   boundary: {
     /** Segment length limits, enforced inside the DP search (python-v1 values). */
@@ -74,3 +109,4 @@ export type Config = typeof config;
 export type BoundaryConfig = Config['boundary'];
 export type SegmentConfig = Config['segment'];
 export type SpanConfig = Config['spans'];
+export type ScreenConfig = Config['screen'];

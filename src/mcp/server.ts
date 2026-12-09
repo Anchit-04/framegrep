@@ -31,10 +31,11 @@ async function reply(work: () => Promise<unknown>) {
 
 const SEARCH_HELP = [
   'Find moments in indexed videos. Returns time spans in seconds, best first, with the evidence that matched.',
-  'Syntax: say:word (spoken), screen:word (on-screen text), "exact phrase", plain word (either);',
+  'Syntax: say:word (spoken), screen:word (on-screen text), appeared:word (the moment text appeared on screen),',
+  '"exact phrase", plain word (spoken or on screen);',
   'a b = both at the same moment; a OR b; -say:x = drop moments where x is near;',
   'a NEAR/10 b = within 10 s.',
-  'Example: screen:"Export complete" -say:export finds when an export finished on screen without being mentioned.',
+  'Example: appeared:"Export complete" -say:export finds when an export finished on screen without being mentioned.',
 ].join(' ');
 
 export function createServer(store: Store): McpServer {

@@ -25,7 +25,7 @@ export interface IndexReport {
   elapsedSec: Seconds;
 }
 
-export type LayerStatus = 'indexed' | 'skipped' | 'pending' | 'no-audio';
+export type LayerStatus = 'indexed' | 'skipped' | 'no-audio' | 'no-video';
 
 /** Probes the video, registers it in the store and builds each requested layer. */
 export async function indexVideo(store: Store, videoPath: string, opts: IndexOptions = {}): Promise<IndexReport> {
@@ -61,7 +61,18 @@ export async function indexVideo(store: Store, videoPath: string, opts: IndexOpt
       layers.speech = 'no-audio';
     }
   }
-  if (opts.screen !== false) layers.screen = 'pending'; // Phase 2: foxeye states + OCR
+  if (opts.screen !== false) {
+    if (info.width && info.height) {
+      const { indexScreen } = await import('./screen');
+      const screen = await indexScreen(clip.id, path, { width: info.width, height: info.height, durationSec: info.durationSec }, log);
+      await store.saveScreen(clip.id, { states: screen.states, events: screen.events });
+      clip.indexed.screen = new Date().toISOString();
+      await store.upsertClip(clip);
+      layers.screen = 'indexed';
+    } else {
+      layers.screen = 'no-video';
+    }
+  }
 
   return { clip, layers, elapsedSec: (performance.now() - t0) / 1000 };
 }
@@ -87,16 +98,25 @@ export async function search(store: Store, query: string, limit = 10): Promise<S
   const clips = await store.clips();
   const speech = new TextIndex('speech');
   const screen = new TextIndex('screen');
+  const appeared = new TextIndex('screen');
   for (const clip of clips) {
     for (const [i, u] of (await store.speech(clip.id)).entries()) {
       speech.add({ id: `${clip.id}#s${i}`, clipId: clip.id, start: u.start, end: u.end, text: u.text, words: u.words });
     }
-    for (const s of (await store.screen(clip.id)).states) {
+    const { states, events } = await store.screen(clip.id);
+    const stateById = new Map(states.map((s) => [s.id, s]));
+    for (const s of states) {
       if (s.text) screen.add({ id: s.id, clipId: clip.id, start: s.start, end: s.end, text: s.text });
+    }
+    // "appeared:" hits start at the moment the text appeared and last as long as that screen.
+    for (const [i, e] of events.entries()) {
+      if (e.kind !== 'appeared') continue;
+      const end = stateById.get(e.stateId)?.end ?? e.t;
+      appeared.add({ id: `${e.stateId}#a${i}`, clipId: clip.id, start: e.t, end, text: e.text });
     }
   }
   const names = new Map(clips.map((c) => [c.id, c.name]));
-  return evaluate(parsed, { speech, screen }, limit).map((f) => toResult(f, names));
+  return evaluate(parsed, { speech, screen, appeared }, limit).map((f) => toResult(f, names));
 }
 
 function toResult(f: FusedHit, names: Map<string, string>): SearchResult {
@@ -117,15 +137,23 @@ export async function transcript(store: Store, clipRef: string, from?: Seconds, 
 }
 
 /** Screen states overlapping [from, to] with their OCR text. */
-export async function screenText(store: Store, clipRef: string, from?: Seconds, to?: Seconds): Promise<ScreenState[]> {
+export async function screenText(store: Store, clipRef: string, from?: Seconds, to?: Seconds): Promise<AgentState[]> {
   const clip = await store.clip(clipRef);
-  return inRange((await store.screen(clip.id)).states, from, to);
+  return inRange((await store.screen(clip.id)).states, from, to).map(forAgent);
 }
 
 /** Every screen state and text event: the "table of contents" of a screen recording. */
-export async function states(store: Store, clipRef: string): Promise<{ states: ScreenState[]; events: ScreenEvent[] }> {
+export async function states(store: Store, clipRef: string): Promise<{ states: AgentState[]; events: ScreenEvent[] }> {
   const clip = await store.clip(clipRef);
-  return store.screen(clip.id);
+  const data = await store.screen(clip.id);
+  return { states: data.states.map(forAgent), events: data.events };
+}
+
+/** A screen state without the fingerprint (64 hex chars of noise to an agent, and tokens it pays for). */
+export type AgentState = Omit<ScreenState, 'dhash'>;
+
+function forAgent({ dhash: _dhash, ...rest }: ScreenState): AgentState {
+  return rest;
 }
 
 /** Cuts a clip to a new file next to the original (or at `output`). Returns the output path. */
