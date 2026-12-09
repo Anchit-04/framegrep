@@ -12,7 +12,7 @@ function speechIndex() {
   return index;
 }
 
-describe.skip('TextIndex', () => {
+describe('TextIndex', () => {
   it('starts empty and returns nothing', () => {
     const index = new TextIndex('speech');
     expect(index.size).toBe(0);
