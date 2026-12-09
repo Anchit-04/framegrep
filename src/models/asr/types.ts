@@ -1,6 +1,7 @@
 import type { Seconds, Utterance, Word } from '../../core/types';
 
-export type InferenceDevice = 'webgpu' | 'wasm';
+/** 'cpu' is Node (onnxruntime-node); 'webgpu' and 'wasm' are the browser. */
+export type InferenceDevice = 'webgpu' | 'wasm' | 'cpu';
 
 /** Progress reported back to the UI while a clip is being transcribed. */
 export type SpeechProgress =

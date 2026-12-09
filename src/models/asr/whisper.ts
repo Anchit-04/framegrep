@@ -8,6 +8,9 @@ import { pipeline, type AutomaticSpeechRecognitionPipeline, type ProgressInfo } 
 import type { Word } from '../../core/types';
 import type { InferenceDevice, SpeechProgress, WordTranscript } from './types';
 
+/** Used until a Parakeet runtime is wired in, and as the lite-profile model. */
+export const WHISPER_BASE = 'onnx-community/whisper-base_timestamped';
+
 /** One pipeline per model and device, created once and reused for every clip. */
 const pipelines = new Map<string, Promise<AutomaticSpeechRecognitionPipeline>>();
 

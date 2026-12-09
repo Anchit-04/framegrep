@@ -4,10 +4,9 @@
  */
 import type { ModelChoice } from '../profiles';
 import type { InferenceDevice, SpeechProgress, WordTranscript } from './types';
-import { transcribeWithWhisper } from './whisper';
+import { transcribeWithWhisper, WHISPER_BASE } from './whisper';
 
-/** Used until a Parakeet runtime is wired in, and as the lite-profile model. */
-export const WHISPER_BASE = 'onnx-community/whisper-base_timestamped';
+export { WHISPER_BASE } from './whisper';
 
 export async function transcribeWords(
   audio: Float32Array,

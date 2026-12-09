@@ -49,7 +49,18 @@ export async function indexVideo(store: Store, videoPath: string, opts: IndexOpt
   await store.upsertClip(clip);
 
   const layers: IndexReport['layers'] = { speech: 'skipped', screen: 'skipped' };
-  if (opts.speech !== false) layers.speech = info.hasAudio ? 'pending' : 'no-audio'; // Phase 1: Whisper in Node
+  if (opts.speech !== false) {
+    if (info.hasAudio) {
+      const { transcribeFile } = await import('./speech'); // loads the model runtime only when needed
+      const speech = await transcribeFile(clip.id, path, log);
+      await store.saveSpeech(clip.id, speech.utterances);
+      clip.indexed.speech = new Date().toISOString();
+      await store.upsertClip(clip);
+      layers.speech = 'indexed';
+    } else {
+      layers.speech = 'no-audio';
+    }
+  }
   if (opts.screen !== false) layers.screen = 'pending'; // Phase 2: foxeye states + OCR
 
   return { clip, layers, elapsedSec: (performance.now() - t0) / 1000 };
