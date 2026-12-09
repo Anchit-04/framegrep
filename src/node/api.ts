@@ -82,6 +82,8 @@ export interface SearchResult {
 
 /** Parses and runs a query over every indexed clip. */
 export async function search(store: Store, query: string, limit = 10): Promise<SearchResult[]> {
+  const parsed = parseQuery(query);
+  if (parsed.kind === 'and' && parsed.children.length === 0) return []; // nothing searchable typed
   const clips = await store.clips();
   const speech = new TextIndex('speech');
   const screen = new TextIndex('screen');
@@ -94,7 +96,7 @@ export async function search(store: Store, query: string, limit = 10): Promise<S
     }
   }
   const names = new Map(clips.map((c) => [c.id, c.name]));
-  return evaluate(parseQuery(query), { speech, screen }, limit).map((f) => toResult(f, names));
+  return evaluate(parsed, { speech, screen }, limit).map((f) => toResult(f, names));
 }
 
 function toResult(f: FusedHit, names: Map<string, string>): SearchResult {
