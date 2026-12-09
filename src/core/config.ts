@@ -51,7 +51,7 @@ export const config = {
     /** OCR lines below this confidence (0-100) are dropped. */
     ocrMinConfidence: 50,
     /** OCR workers run in parallel. */
-    ocrWorkers: 3,
+    ocrWorkers: 6,
   },
 
   /** Speech-aware MDL segmentation (after MDLSeg, arXiv 2503.01201). */
