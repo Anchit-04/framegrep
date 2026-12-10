@@ -13,18 +13,22 @@ added to the "with framegrep" side when reporting.
 
 ## The task (shown on screen, never said)
 
-> Cut the clip of the permission prompt that asks to run the Cloudflare deploy
-> command (`wrangler pages deploy`): start when that prompt appears on screen,
-> end when it disappears.
+> Cut the clip of the FIRST permission prompt that asks to run the Cloudflare
+> deploy command (`wrangler pages deploy`): start when that prompt appears on
+> screen, end when it disappears.
 
-## Ground truth: mark it BEFORE any run
+The same prompt appears a second time (around 13:06), so "first" is part of the
+task: an agent that cuts the second one has failed.
 
-Watch the video yourself (not framegrep) and fill this in, to a tenth of a second:
+## Ground truth (marked before any run)
 
-| | time (m:ss.s) |
-|---|---|
-| prompt appears | |
-| prompt disappears | |
+Marked by watching the video (12:28 to 12:30), then refined to 0.1 s on raw
+frames cut with ffmpeg, not framegrep:
+
+| | time | seconds |
+|---|---|---|
+| prompt appears (first frame with the box) | 12:28.2 | 748.2 |
+| prompt disappears (first frame without it) | 12:30.7 | 750.7 |
 
 ## The prompt (paste exactly the same text in both runs, changing only the arm letter)
 
@@ -32,7 +36,7 @@ Watch the video yourself (not framegrep) and fill this in, to a tenth of a secon
 Video: C:\Users\Lenovo\Desktop\Demo_videos\2026-11-22 17-59-01.mp4
 It is a 14-minute silent screen recording of a terminal app (Fox) building and deploying a website.
 
-Task: cut out the clip of the permission prompt that asks to run the Cloudflare deploy command (wrangler pages deploy). The clip must start exactly when that prompt appears on screen and end exactly when it disappears. Be as precise as you can.
+Task: cut out the clip of the FIRST permission prompt that asks to run the Cloudflare deploy command (wrangler pages deploy). The clip must start exactly when that prompt appears on screen and end exactly when it disappears. Be as precise as you can.
 
 Save the clip as C:\Users\Lenovo\Desktop\Demo_videos\eval\cut_<ARM>.mp4 (create the folder if needed). ffmpeg is installed. Use any tools you have.
 
