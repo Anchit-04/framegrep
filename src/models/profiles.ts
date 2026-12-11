@@ -5,10 +5,21 @@
  * confirmed (loads, runs, acceptable speed) in the milestone that first uses
  * it; until then treat them as the plan, not a guarantee.
  */
-import type { ProfileName } from './device';
+
+/**
+ * Hardware profiles: the same tool runs everywhere, only model sizes change.
+ *
+ * Policy (carried over from the browser version's WebGPU check, tag browser-v1;
+ * the Node hardware check will apply it to what nvidia-smi / onnxruntime report):
+ *   lite     no usable GPU, no fp16, an older Intel integrated GPU (gen-*), or under 4 GB RAM
+ *   max      fp16 GPU from NVIDIA, AMD or Apple, plus at least 8 GB RAM and 4 GB GPU buffers
+ *   standard everything in between (newer Intel Xe/Arc, mid-range GPUs)
+ */
+export type ProfileName = 'lite' | 'standard' | 'max';
+export const PROFILE_NAMES: readonly ProfileName[] = ['lite', 'standard', 'max'];
 
 export interface ModelChoice {
-  /** Short name for the UI. */
+  /** Short name for logs and tool output. */
   label: string;
   /** Hugging Face repo id, or the npm package for non-HF runtimes. */
   source: string;

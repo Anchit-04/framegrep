@@ -1,7 +1,6 @@
 /**
  * Speech layer in Node: ffmpeg audio -> Whisper (onnxruntime-node, CPU) ->
- * timed words -> utterances. Same model and grouping as the browser worker,
- * so both paths produce identical transcripts.
+ * timed words -> utterances.
  */
 import { homedir } from 'node:os';
 import { join } from 'node:path';

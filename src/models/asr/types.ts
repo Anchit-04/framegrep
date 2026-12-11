@@ -1,9 +1,9 @@
 import type { Seconds, Utterance, Word } from '../../core/types';
 
-/** 'cpu' is Node (onnxruntime-node); 'webgpu' and 'wasm' are the browser. */
+/** Where a model runs. Today the CLI uses 'cpu' (onnxruntime-node); GPU devices come with the hardware check. */
 export type InferenceDevice = 'webgpu' | 'wasm' | 'cpu';
 
-/** Progress reported back to the UI while a clip is being transcribed. */
+/** Progress reported back to the caller while a clip is being transcribed. */
 export type SpeechProgress =
   | { stage: 'loading-model'; model: string; loaded: number; total: number }
   | { stage: 'transcribing'; model: string; device: InferenceDevice };
@@ -15,7 +15,7 @@ export interface WordTranscript {
   device: InferenceDevice;
 }
 
-/** What the worker returns for one clip. */
+/** Speech result for one clip. */
 export interface SpeechResult {
   utterances: Utterance[];
   model: string;

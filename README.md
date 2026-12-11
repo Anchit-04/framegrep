@@ -1,119 +1,126 @@
 # framegrep
 
-**grep for your footage.** Point it at a folder of raw video and search what's
-said, what's on screen, what's shown and what's heard, combine them like grep,
-and jump to the exact second. Everything runs in the browser on the user's own GPU: no upload,
-no server.
+**grep for your footage.** framegrep indexes a video once, on your own machine,
+and turns it into text that you or an AI agent can search: what was said, what
+was on screen, and the exact moment it changed. Then it cuts the moment you
+found, frame-accurately.
+
+It runs as a command-line tool and as an MCP server, so coding agents (Claude
+Code, Codex, Cursor and others) can search footage instead of scrubbing through
+screenshots.
 
 ```
-say:"launch" screen:pricing          said "launch" while the pricing page was on screen
-shows:"person holding a phone" -screen:draft
-say:"thank you" NEAR/10 shows:logo
-sounds:applause NEAR/5 say:"thank you"
+appeared:"Export complete"            the moment that text appeared on screen
+say:"launch" screen:pricing           said "launch" while the pricing page was on screen
+appeared:deploy -say:deploy           a deploy happened on screen without being mentioned
+say:"thank you" NEAR/10 screen:logo   within 10 seconds of each other
 ```
-
-> **Status: M1 in progress.** Add clips and they are transcribed in the browser
-> with word timings (Whisper base, 1.5× real time on an Intel UHD laptop GPU);
-> click any word to jump there. The search box goes live once `TextIndex` is
-> implemented. See [the roadmap](#roadmap).
 
 ## Why
 
-Text is searchable by default; video isn't. Embedding-only video search is
-either too slow or too inaccurate for an editing workflow. framegrep treats each
-signal on its own terms:
+Text is searchable by default; video isn't. An agent that edits video without
+help extracts screenshots, looks at them, guesses, and repeats, in every
+revision round. framegrep does the looking once, locally, with no AI tokens,
+and leaves behind a timeline the agent can query in milliseconds.
 
-- **Exact indexes** for spoken words (with per-word timestamps) and on-screen
-  text (OCR): the parts that can be grepped are grepped.
-- **CLAP audio vectors** for sounds that aren't speech: music, laughter,
-  applause, silence.
-- **1-bit visual vectors** for a millisecond first pass over hundreds of hours,
-  then **precise re-ranking** of the top candidates only.
-- **Two tiers**: footage is searchable minutes after import; expensive models
-  run later, only where searches land.
-- **Time-aligned fusion**, so one query can say "this was said while that was
-  on screen".
+First measurement: the same agent (Claude Code, Opus 5.5) cutting one
+permission prompt out of a 14-minute screen recording took 532 s and $0.64
+without framegrep, and 53 s and $0.47 with it, both within 0.07 s of the
+hand-marked answer. Indexing took 6:31, once. One run per side; see
+[`eval/README.md`](eval/README.md).
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+## What it indexes today
 
-## Runs on weak hardware, scales up on strong hardware
+- **Screen recordings** (foxeye-lite): the video is split into *screen states*
+  wherever the screen changes and settles (a tile diff that ignores cursors and
+  typing noise). Each state is read with OCR, and the text that appeared or
+  disappeared at every change is recorded with its exact time.
+- **Speech**: Whisper base, with a start and end time for every word. Silent
+  tracks are skipped and likely hallucinations dropped.
 
-The app checks the device at startup and picks a profile. Force one with
-`?profile=lite|standard|max`.
-
-| Profile | Typical device | Speech | Visual | Sounds | Re-rank | Captions |
-|---|---|---|---|---|---|---|
-| lite | Older integrated GPU, or CPU only | Whisper base | MobileCLIP2-S0 | CLAP HTSAT | off | off |
-| standard | Newer integrated or mid-range GPU | Parakeet TDT v3 | MobileCLIP2-S2 | CLAP larger | SigLIP 2 base | Florence-2 |
-| max | Strong discrete GPU | Parakeet TDT v3 | MobileCLIP2-B | CLAP larger | SigLIP 2 large | Florence-2 |
-
-Screen text uses PP-OCRv5 on every profile.
-
-Development baseline: a 2019 laptop with Intel UHD graphics (gen-9). If it works
-there, it works anywhere.
+Camera footage (shots, visual search with `shows:`, sound search with
+`sounds:`, captions) is next; see the [roadmap](#roadmap).
 
 ## Getting started
 
-Requires Node 22+ and a Chromium browser (Chrome or Edge) with WebGPU.
+Requires Node 22+ and `ffmpeg` / `ffprobe` on PATH.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm test           # unit tests
-npm run typecheck
-npm run build
+npm run framegrep -- index demo.mp4                       # builds .framegrep/ next to you
+npm run framegrep -- search 'appeared:"Export complete"'
+npm run framegrep -- states demo --from 7:30 --to 8:00
+npm run framegrep -- cut demo 7:42 7:51 -o export.mp4
 ```
 
-## Command line and agent tool
+All commands: `index`, `search`, `transcript`, `screen`, `states`, `cut`,
+`clips`, `mcp`. Add `--json` for machine-readable output and `--store <dir>` to
+pick where the index lives.
 
-framegrep also runs from a terminal and as an MCP server, so coding agents
-(Claude Code, Codex, Cursor and others) can search footage instead of
-scrubbing through frames. Needs `ffmpeg` and `ffprobe` on PATH.
+### As an agent tool (MCP)
 
 ```bash
-npm run framegrep -- index demo.mp4            # builds .framegrep/ next to you
-npm run framegrep -- search 'screen:"Export complete" -say:export' --json
-npm run framegrep -- cut demo 7:42 7:51 -o export.mp4
-
 claude mcp add framegrep -- node /path/to/framegrep/bin/framegrep.mjs mcp --store /path/to/footage
 ```
 
-MCP tools: `list_clips`, `search`, `transcript`, `screen_text`, `states`, `cut`.
+Tools: `list_clips`, `search`, `transcript`, `screen_text`, `states`, `cut`.
+Replies are sized for an agent's context: `states` gives a timeline first, and
+full screen text comes only for a range the agent asks for.
+
+## Query language
+
+| Write | Means |
+|---|---|
+| `word`, `"exact phrase"` | spoken or on screen |
+| `say:word` | spoken |
+| `screen:word` | visible on screen |
+| `appeared:word` | the moment it appeared on screen |
+| `a b` | both, at the same moment |
+| `a OR b` | either |
+| `-say:x` or `NOT say:x` | drop moments where x is near |
+| `a NEAR/10 b` | within 10 seconds of each other |
+| `( ... )` | grouping |
+
+## Development
+
+```bash
+npm run typecheck
+npm test
+```
 
 ## Project layout
 
 ```
+bin/         framegrep entry point (runs the TypeScript through tsx, no build step)
 src/
-  core/      pure TypeScript: segmenting, indexes, query parser, fusion (no DOM, no models)
-  cli/       framegrep command line
+  core/      pure TypeScript: screen segmenter, text diff, indexes, query parser, fusion
+  node/      plumbing: ffmpeg, OCR, speech, the .framegrep/ store, the shared API
+  cli/       the framegrep command
   mcp/       MCP server: the same operations as agent tools
-  node/      Node plumbing: ffmpeg, the .framegrep/ store, the shared API
-  media/     folder access, audio decoding, frame sampling           (M1–M2)
-  models/    device check, profiles, one wrapper per model
-  worker/    background thread for all model work
-  store/     on-disk indexes (OPFS) and the clip catalog             (M6)
-  app/       React UI
-bench/       accuracy and scaling benchmarks                         (M7)
+  models/    speech model wrapper and the model plan per hardware profile
+eval/        with / without framegrep comparison kit
 tests/       shared fixtures
-docs/        architecture and benchmark write-ups
+docs/        architecture
 ```
 
 ## Roadmap
 
-| | Milestone | Demo at the end |
+| | Milestone | |
 |---|---|---|
-| ✅ M0 | Scaffold | Device profile detected, worker running, tests green |
-| M1 | Grep for speech | Type a phrase, jump to the exact word |
-| M2 | Visual search | "Person holding a phone" returns shots |
-| M3 | Screen text | Find the frame where "pricing" is on screen |
-| M3.5 | Sounds | `sounds:applause` lands on the applause |
-| M4 | Query language + fusion | `say:"launch" screen:dashboard` |
-| M5 | Precision tier | Accuracy rises with re-ranking and captions |
-| M6 | Persistence + scale | Reopen the tab and search instantly |
-| M7 | Benchmarks | Recall@k, latency vs library size, bytes per hour |
+| ✅ | Speech search with word timings | `say:"launch"` lands on the word |
+| ✅ | Screen recordings: states, OCR, text events | `appeared:"Export complete"` |
+| ✅ | Query language and time join | `say:launch screen:pricing` |
+| ✅ | CLI and MCP server | agents search and cut |
+| | Shots and per-second quality (motion, shake, sharpness) | camera footage gets a table of contents |
+| | Hardware profiles and GPU in Node | bigger models on stronger machines |
+| | Visual search | `shows:"person holding a phone"` |
+| | Captions per shot | search what's shown with plain words |
+| | Sound search | `sounds:applause` |
+| | Background indexing, `look`, `assemble` | agent starts while indexing runs; timeline export |
 
 ## History
 
-This project started as a Python "video RAG" engine (VideoMAE + AST + CLIP,
-Qdrant). That version is preserved at the git tag
-[`python-v1`](../../tree/python-v1).
+framegrep started as a Python "video RAG" engine (VideoMAE + AST + CLIP,
+Qdrant), preserved at the tag [`python-v1`](../../tree/python-v1). A browser
+app (React, WebGPU, in-browser Whisper) is preserved at
+[`browser-v1`](../../tree/browser-v1).

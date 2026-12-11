@@ -12,7 +12,7 @@ export type Seconds = number;
 /** A media file in the user's library. */
 export interface Clip {
   id: ClipId;
-  /** File name shown in the UI. */
+  /** File name shown in results. */
   name: string;
   /** Path relative to the folder the user picked. */
   path: string;
@@ -134,7 +134,7 @@ export interface Hit {
   signal: Signal;
   /** Id of the indexed document (utterance, OCR frame, segment) that matched. */
   docId: string;
-  /** The text that matched, for the "why it matched" chips in the UI. */
+  /** The text that matched, shown as evidence in search results. */
   matched?: string;
 }
 
